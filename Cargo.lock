@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "ahash"
-version = "0.8.14"
+version = "0.8.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54dae3d1d7b8956f3506c4e999a74e77f932a59153ccf38ab8cf96db74bb9dc0"
+checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
  "getrandom 0.4.3",
@@ -142,7 +142,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "expressir"
-version = "2.5.2"
+version = "2.5.3"
 dependencies = [
  "bincode",
  "parsanol",
@@ -281,9 +281,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol-derive"
-version = "1.5.27"
+version = "1.5.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da0dcd314e0f8ad80efa4b217c68addc35424f2f5c60a2e3f11d39541e298e14"
+checksum = "f4a60c52ed021d75d2ee4e7c9d5e9559384bd6eb465b1fbaa5d80f10649cbf4c"
 dependencies = [
  "proc-macro2",
  "quote",
