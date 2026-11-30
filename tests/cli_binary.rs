@@ -69,6 +69,23 @@ fn cli_p21_round_trip() {
 }
 
 #[test]
+fn cli_xref_report() {
+    let schema = fixture("xref_gate.exp");
+    let population = fixture("xref_gate.p21");
+    let (out, _, ok) = run(&["xref", &schema, &population]);
+    assert!(ok, "xref runs");
+    assert!(out.contains("/* Schemata: XREF_GATE */\n\n"));
+    assert!(out.contains(
+        "--------------------------------------------------\n#2=PRODUCT\n    BASE.id: 'p1'\n"
+    ));
+    // The inherited attribute chain is base-first; the holder's two
+    // mentions of #2 dedupe to one refs entry.
+    assert!(out.contains("  refs: #4<HOLDER>\n"));
+    assert_eq!(out.matches("#4<HOLDER>").count(), 1);
+    assert!(out.contains("  refs: <<None>>\n"));
+}
+
+#[test]
 fn cli_exports() {
     let path = fixture("eval_gate.exp");
     let (out, _, ok) = run(&["owl", &path]);

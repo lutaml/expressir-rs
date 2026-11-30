@@ -458,7 +458,7 @@ fn population_from_tree(tree: &Value) -> Result<Population, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_population;
+    use super::{parse_full_population, parse_population};
 
     #[test]
     fn builds_the_inventory_from_the_artifact_tree() {
@@ -505,6 +505,16 @@ mod tests {
     fn rejects_a_truncated_structure() {
         let truncated = "ISO-10303-21;\nHEADER;\nFILE_NAME('n');\nENDSEC;\nDATA;\n#1=E('v');\n";
         assert!(parse_population(truncated).is_err());
+    }
+
+    #[test]
+    fn parses_named_data_sections() {
+        let src = "ISO-10303-21;\nHEADER;\nFILE_NAME('n');\nFILE_SCHEMA(('S'));\nENDSEC;\nDATA('one');\n#1=E('v');\nENDSEC;\nEND-ISO-10303-21;\n";
+        let population = parse_full_population(src).unwrap();
+        assert_eq!(population.sections.len(), 1);
+        assert_eq!(population.sections[0].name.as_deref(), Some("one"));
+        assert_eq!(population.sections[0].instance_ids, vec![1]);
+        assert_eq!(population.instances.len(), 1);
     }
 }
 
@@ -765,6 +775,11 @@ fn full_population_from_tree(tree: &Value) -> Result<FullPopulation, String> {
                 // The ruby builder wraps a hash tag as {parameter: tag}
                 // and passes an array tag through as-is.
                 let entries: Vec<serde_json::Value> = match tag {
+                    // The capture already carries the {parameter: ...}
+                    // wrapper; only bare hashes need wrapping.
+                    serde_json::Value::Object(ref obj) if obj.contains_key("parameter") => {
+                        vec![tag.clone()]
+                    }
                     serde_json::Value::Object(_) => {
                         vec![serde_json::json!({"parameter": tag})]
                     }

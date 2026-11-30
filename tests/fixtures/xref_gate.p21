@@ -1,0 +1,12 @@
+ISO-10303-21;
+HEADER;
+FILE_NAME('xref_gate.p21');
+FILE_SCHEMA(('XREF_GATE'));
+ENDSEC;
+DATA;
+#1=BASE('b1','Base');
+#2=PRODUCT('p1','Widget','desc',$);
+#3=PRODUCT_CATEGORY('cat');
+#4=HOLDER(#2,(#2,#2));
+ENDSEC;
+END-ISO-10303-21;

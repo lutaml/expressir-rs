@@ -242,3 +242,17 @@ fn c_abi_recovering_envelope_junk_yields_forensics() {
     // fixture fails inside its single data section (the corpus gate
     // pins the spans case over the real annex fixtures).
 }
+
+#[test]
+fn c_abi_xref_renders_the_report() {
+    let report = take(abi::expr_xref(
+        feed(SCHEMA).as_ptr(),
+        feed(POPULATION).as_ptr(),
+    ));
+    assert!(report.contains("/* Schemata: DEMO */"), "report: {report}");
+    assert!(
+        report.contains("--------------------------------------------------\n#1=E\n    E.a: 'v'\n"),
+        "report: {report}"
+    );
+    assert!(report.contains("  refs: <<None>>\n"), "report: {report}");
+}
