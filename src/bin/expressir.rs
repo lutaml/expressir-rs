@@ -12,6 +12,7 @@
 //! - `lsp-inventory <f>` — the navigation inventory (JSON)
 //! - `p21-parse <file>`  — the P21 inventory (JSON)
 //! - `p21-write <file>`  — the verbatim Part 21 round trip
+//! - `xref <s> <p21>`    — the eengine-style cross-reference report
 //! - `owl <file>`        — the OWL 2 Turtle rendering
 //! - `json-schema <f>`   — the JSON Schema 2020-12 document
 //! - `version`           — the engine version
@@ -106,6 +107,14 @@ fn run(args: &[String]) -> Result<String, String> {
             let population = expressir::population::parse_full_population(&source)?;
             Ok(expressir::population::write_population(&population))
         }
+        "xref" => {
+            if rest.len() < 2 {
+                return Err("xref needs a schema file and a population file".to_string());
+            }
+            let schema_source = read_input(input_path(rest, 0)?)?;
+            let population_source = read_input(input_path(rest, 1)?)?;
+            expressir::xref::xref(&schema_source, &population_source)
+        }
         "owl" => {
             let wire = wire_of(input_path(rest, 0)?)?;
             let schema = wire
@@ -155,6 +164,7 @@ COMMANDS:
     lsp-inventory <input>    the navigation inventory (JSON)
     p21-parse <input>        the Part 21 inventory (JSON)
     p21-write <input>        the verbatim Part 21 round trip
+    xref <schema> <p21>      the eengine-style cross-reference report
     owl <input>              the OWL 2 Turtle rendering
     json-schema <input>      the JSON Schema 2020-12 document
     version                  the engine version

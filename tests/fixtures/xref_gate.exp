@@ -1,0 +1,18 @@
+SCHEMA xref_gate;
+  ENTITY base;
+    id : STRING;
+    name : STRING;
+  END_ENTITY;
+  ENTITY product
+    SUBTYPE OF (base);
+    description : OPTIONAL STRING;
+    frame_of_reference : product_category;
+  END_ENTITY;
+  ENTITY product_category;
+    name : STRING;
+  END_ENTITY;
+  ENTITY holder;
+    which : product;
+    many : LIST [1:?] OF product;
+  END_ENTITY;
+END_SCHEMA;
