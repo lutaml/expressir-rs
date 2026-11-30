@@ -214,6 +214,13 @@ pub fn round_trip_population_json(source: String) -> Result<String, String> {
     crate::population::round_trip_population(&source)
 }
 
+/// The eengine-style per-instance cross-reference report over an
+/// EXPRESS schema and a Part 21 population; the report text is the
+/// wire form.
+pub fn xref_json(schema_source: String, population_source: String) -> Result<String, String> {
+    crate::xref::xref(&schema_source, &population_source)
+}
+
 /// Resolves a wire's references in place (#635); returns the resolved
 /// wire JSON.
 pub fn resolve_json(wire_json: String) -> Result<String, String> {
@@ -364,6 +371,11 @@ mod bindings {
     #[wasm_bindgen]
     pub fn round_trip_population(source: String) -> Result<String, String> {
         super::round_trip_population_json(source)
+    }
+
+    #[wasm_bindgen]
+    pub fn xref(schema_source: String, population_source: String) -> Result<String, String> {
+        super::xref_json(schema_source, population_source)
     }
 
     #[wasm_bindgen]

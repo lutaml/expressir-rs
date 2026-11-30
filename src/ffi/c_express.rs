@@ -539,3 +539,28 @@ pub extern "C" fn expr_parse_population_recovering(source: *const c_char) -> *mu
         }
     }
 }
+
+/// The eengine-style per-instance cross-reference report (eengine
+/// `--xref` parity): the report text over an EXPRESS schema and a
+/// Part 21 population.
+#[no_mangle]
+pub extern "C" fn expr_xref(
+    schema_source: *const c_char,
+    population_source: *const c_char,
+) -> *mut c_char {
+    let Some(schema) = input(schema_source) else {
+        set_error("schema_source is NULL");
+        return std::ptr::null_mut();
+    };
+    let Some(population) = input(population_source) else {
+        set_error("population_source is NULL");
+        return std::ptr::null_mut();
+    };
+    match crate::wasm::xref_json(schema, population) {
+        Ok(report) => out(report),
+        Err(err) => {
+            set_error(&err);
+            std::ptr::null_mut()
+        }
+    }
+}

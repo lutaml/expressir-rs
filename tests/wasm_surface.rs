@@ -119,3 +119,10 @@ fn writer_and_symbol_surfaces() {
         .expect("edits");
     assert!(edits.contains("sel_start"), "{edits}");
 }
+
+#[test]
+fn xref_renders_the_eengine_report() {
+    let report = wasm::xref_json(SCHEMA.to_string(), POPULATION.to_string()).expect("xref");
+    assert!(report.contains("/* Schemata: DEMO */"), "report: {report}");
+    assert!(report.contains("    E.a: 'v'\n"), "report: {report}");
+}
