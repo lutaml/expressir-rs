@@ -1,7 +1,7 @@
 //! The eengine `--xref` cross-reference report (eengine parity).
 //!
 //! The emission grammar is `exp-engine-engine/plugins/xref/write-object.lisp`
-//! (the CLI in eengine 5.0.20-Beta1 mis-routes `-schema` at the top
+//! (the CLI in eengine 5.0.20-Beta1 swallows `-schema` at the top
 //! level, so the source writer is the operative spec):
 //!
 //! ```text
