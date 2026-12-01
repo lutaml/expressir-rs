@@ -108,28 +108,51 @@ fn junk_mid_data_yields_failure_forensics_with_a_record_prefix() {
 
 #[test]
 fn truncated_tail_resyncs_to_the_whole_prefix() {
+    // The truncated tail must be ACCOUNTED, never silently dropped.
+    // Two strategies document it: the inferred/declared resync SKIPS
+    // junk (the envelope's `resyncs`), and the suffix replay
+    // RE-MATCHES the tail past the strict failure point (the
+    // envelope's `recovered_spans`, parsanol rs#580). This fixture
+    // recovers by re-match: the strict parse fails at the truncation,
+    // recovery then matches THROUGH the tail, so the consumed extent
+    // legitimately reaches past the failure offset — recovery exists
+    // precisely to go further than the strict parse did.
     let source = fixture("annex-e-0");
     let strict = parse_population(&source).unwrap();
     let truncated = &source[..source.len() - 12];
+    let truncated_len = truncated.len() as u64;
     let recovered = parse_population_recovering(truncated).unwrap();
 
     assert!(!recovered.ok);
     let error_offset = recovered.error.as_ref().and_then(|e| e["offset"].as_u64());
+    // The strict extent anchors the failure; recovery's own reach is
+    // a separate wire field and may go past it (the suffix replay
+    // re-matches the tail — that is recovery's purpose).
     assert_eq!(
         recovered.consumed_upto, error_offset,
-        "the consumed extent reaches the failure"
+        "the consumed extent anchors the strict failure"
+    );
+    let recovered_upto = recovered.recovered_upto.expect("recovery reach present");
+    assert!(
+        recovered_upto >= error_offset.unwrap_or(0),
+        "recovery reaches at least the failure offset"
+    );
+    // Every byte the parse reached is accounted: recovered_upto
+    // bounds the documented spans and stays inside the input.
+    let furthest_span = recovered
+        .recovered_spans
+        .iter()
+        .map(|s| s.end)
+        .max()
+        .expect("the recovered tail is documented as item spans");
+    assert_eq!(
+        furthest_span as u64, recovered_upto,
+        "the recovery reach agrees with the furthest documented span"
     );
     assert!(
-        !recovered.resyncs.is_empty(),
-        "the skipped tail is documented as resync spans"
+        furthest_span as u64 <= truncated_len,
+        "no span claims bytes beyond the truncated input"
     );
-    let last_end = recovered.resyncs.last().map(|s| s.end).expect("spans");
-    if let Some(offset) = error_offset {
-        assert_eq!(
-            last_end as u64, offset,
-            "the final resync span ends at the failure offset"
-        );
-    }
     assert!(
         !recovered.partial_records.is_empty(),
         "records recovered despite the missing tail"

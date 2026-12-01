@@ -119,9 +119,18 @@ pub struct RecoveredPopulation {
     pub population: Option<Population>,
     /// The failure wire: `offset`/`line`/`column`/`expected`.
     pub error: Option<Value>,
-    /// The furthest input position any attempt matched.
+    /// The STRICT parse's furthest match (the failure's committed
+    /// extent). Recovery may reach past it; see `recovered_upto`.
     pub consumed_upto: Option<u64>,
+    /// The furthest position the recovery reached — the suffix
+    /// replay's re-matches of the tail past the strict failure point
+    /// count. Bounds every `recovered_spans` end.
+    pub recovered_upto: Option<u64>,
     pub resyncs: Vec<ResyncSpan>,
+    /// The matched item extents — the spine prefix the replay
+    /// re-matched and the suffix items recovered past the strict
+    /// failure point (the suffix replay's wire).
+    pub recovered_spans: Vec<ResyncSpan>,
     /// Records/references recovered from the partial spine prefix.
     pub partial_records: Vec<EntityRecord>,
     pub partial_references: Vec<(u64, String)>,
@@ -146,7 +155,9 @@ pub fn parse_population_recovering(input: &str) -> Result<RecoveredPopulation, S
             population: Some(population),
             error: None,
             consumed_upto: None,
+            recovered_upto: None,
             resyncs: Vec::new(),
+            recovered_spans: Vec::new(),
             partial_records: Vec::new(),
             partial_references: Vec::new(),
         });
@@ -186,28 +197,43 @@ pub fn parse_population_recovering(input: &str) -> Result<RecoveredPopulation, S
         }
     }
 
-    let resyncs = wire
-        .get("recovered_spans")
-        .and_then(Value::as_array)
-        .map(|spans| {
-            spans
-                .iter()
-                .filter_map(|s| {
-                    Some(ResyncSpan {
-                        offset: s.get("offset")?.as_u64()? as usize,
-                        end: s.get("end")?.as_u64()? as usize,
+    // The wire carries TWO span families: "resyncs" documents the
+    // junk the inferred/declared resync SKIPPED ({offset, skipped,
+    // resumed_at}), and "recovered_spans" holds the matched item
+    // extents — including the suffix replay's re-matches of the tail
+    // past the strict failure point (parsanol rs#580). Mapping the
+    // skips from the recovered extents made this struct's `.resyncs`
+    // change meaning when parsanol's recovery grew the suffix replay:
+    // the prefix replay's match spans flooded in and the last span's
+    // end moved past the failure offset (parsanol#788). Each field
+    // maps to its own name now.
+    let spans_of = |key: &str| {
+        wire.get(key)
+            .and_then(Value::as_array)
+            .map(|spans| {
+                spans
+                    .iter()
+                    .filter_map(|s| {
+                        Some(ResyncSpan {
+                            offset: s.get("offset")?.as_u64()? as usize,
+                            end: s.get("end").or_else(|| s.get("resumed_at"))?.as_u64()? as usize,
+                        })
                     })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let resyncs = spans_of("resyncs");
+    let recovered_spans = spans_of("recovered_spans");
 
     Ok(RecoveredPopulation {
         ok: false,
         population: None,
         error: wire.get("error").cloned(),
         consumed_upto: wire.get("consumed_upto").and_then(Value::as_u64),
+        recovered_upto: wire.get("recovered_upto").and_then(Value::as_u64),
         resyncs,
+        recovered_spans,
         partial_records,
         partial_references,
     })
