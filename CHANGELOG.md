@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.3 ([#189](https://github.com/lutaml/expressir-rs/pull/189)) by @[object]
+- The eengine-style per-instance cross-reference report ([#188](https://github.com/lutaml/expressir-rs/pull/188)) by @[object]
+
+### Other
+
 - The eengine-style per-instance cross-reference report ([#188](https://github.com/lutaml/expressir-rs/pull/188)) by @[object]
 
 ### Other
