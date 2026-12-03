@@ -2086,29 +2086,21 @@ impl WireIndex {
         // the line), dropping the ones that ended. The per-line lists
         // hold the nesting stack (bounded by depth), sorted by `order`.
         let line_count = starts.len();
-        let mut by_start: Vec<u32> = start_buckets
-            .values()
-            .flatten()
-            .copied()
-            .collect();
+        let mut by_start: Vec<u32> = start_buckets.values().flatten().copied().collect();
         by_start.sort_by_key(|&i| (entries[i as usize].line, entries[i as usize].order));
         let mut spanning_by_line: Vec<Vec<u32>> = vec![Vec::new(); line_count];
         let mut active: Vec<u32> = Vec::new();
         let mut next = 0;
-        for line in 0..line_count {
+        for (line, spanning_slot) in spanning_by_line.iter_mut().enumerate() {
             while next < by_start.len() && entries[by_start[next] as usize].line == line {
                 active.push(by_start[next]);
                 next += 1;
             }
-            active.retain(|&i| {
-                entries[i as usize]
-                    .end_line
-                    .is_some_and(|end| end >= line)
-            });
+            active.retain(|&i| entries[i as usize].end_line.is_some_and(|end| end >= line));
             if !active.is_empty() {
                 let mut current = active.clone();
                 current.sort_by_key(|&i| entries[i as usize].order);
-                spanning_by_line[line] = current;
+                *spanning_slot = current;
             }
         }
 
@@ -4086,8 +4078,16 @@ pub fn attach_untagged_remarks(root: &mut Value, source: &str, annotations: bool
         }
 
         // Body comments: inline, closing, or leading/trailing.
-        let (target, placement, region) =
-            find_body_comment_target(root, source, &index, &ctx, &active_map, &lines, remark.line, remark.position);
+        let (target, placement, region) = find_body_comment_target(
+            root,
+            source,
+            &index,
+            &ctx,
+            &active_map,
+            &lines,
+            remark.line,
+            remark.position,
+        );
         if let Some(ptr) = target {
             if let Some(node) = root.pointer_mut(&ptr) {
                 add_remark_with_placement(node, &remark.text, remark.format, placement, region);
@@ -4121,6 +4121,7 @@ pub fn attach_untagged_remarks(root: &mut Value, source: &str, annotations: bool
 }
 
 #[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments)]
 fn find_body_comment_target(
     root: &Value,
     source: &str,
@@ -4164,7 +4165,14 @@ fn find_body_comment_target(
     if clause.0.is_some() {
         return clause;
     }
-    let closing = closing_region_target(root, index, active_map, lines, line, own_line_remark(lines, line));
+    let closing = closing_region_target(
+        root,
+        index,
+        active_map,
+        lines,
+        line,
+        own_line_remark(lines, line),
+    );
     if closing.0.is_some() {
         return closing;
     }
@@ -4419,11 +4427,7 @@ fn supertype_operand_target(
 ) -> (Option<String>, Option<&'static str>, Option<&'static str>) {
     let miss = (None, None, None);
     let code = ctx.code.as_str();
-    let Some((operand, finish)) = ctx
-        .operands
-        .iter()
-        .filter(|(_, finish)| *finish <= position)
-        .next_back()
+    let Some((operand, finish)) = ctx.operands.iter().rfind(|(_, finish)| *finish <= position)
     else {
         return miss;
     };
