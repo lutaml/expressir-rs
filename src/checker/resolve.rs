@@ -5,6 +5,7 @@
 
 use super::*;
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 pub(crate) static EMPTY_ALIAS_MAP: std::sync::LazyLock<HashMap<String, (usize, String)>> =
@@ -14,15 +15,31 @@ pub(crate) static EMPTY_BOUND: std::sync::LazyLock<HashSet<String>> =
 
 impl<'a> Ctx<'a> {
     /// Fill the derived maps the families read: per-schema alias maps,
-    /// bound-identifier sets, schema children_by_id caches.
+    /// bound-identifier sets, schema children_by_id caches. The alias map
+    /// precedes the children build: the interface expansion reads it.
     pub(crate) fn prepare_maps(&mut self) {
+        self.cache_root_children();
         for i in 0..self.schemas.len() {
             self.alias_map_mut(i);
             self.fill_bound_identifiers(i);
-            let ptr = self.schema_ptr(i).to_string();
-            let children = self.schema_children_by_id(i);
-            self.children_cache.insert(ptr, children);
+            self.schema_children_by_id(i);
         }
+    }
+
+    /// The root and schema `children_by_id` caches alone — the resolution
+    /// pass's preparation. Resolution climbs every reference to its
+    /// schema scope, so without the cache each lookup rebuilt the
+    /// schema's interface expansion.
+    pub(crate) fn prepare_children_cache(&mut self) {
+        self.cache_root_children();
+        for i in 0..self.schemas.len() {
+            self.schema_children_by_id(i);
+        }
+    }
+
+    fn cache_root_children(&mut self) {
+        let root_children = self.build_children_by_id("");
+        self.children_cache.insert(String::new(), root_children);
     }
 
     // ---- reference resolution (ResolveReferencesModelVisitor) ----
@@ -116,46 +133,13 @@ impl<'a> Ctx<'a> {
 
     fn deref_interfaced(&self, ptr: &str) -> String {
         let node = self.node(ptr);
-        if is(node, "Declarations::InterfacedItem") {
-            if let Some(base) = obj(node, "base_item") {
-                if let Some(base_ptr) = self.ptr_of(base) {
-                    return base_ptr;
-                }
-            }
+        if is(node, "Declarations::InterfacedItem") && obj(node, "base_item").is_some() {
+            // `base_item` is a non-collection attribute of the interfaced
+            // item, so its wire pointer is structural: the former
+            // reverse-lookup walked the whole tree per deref.
+            return format!("{ptr}/base_item");
         }
         ptr.to_string()
-    }
-
-    /// Reverse-lookup a wire pointer for a node reached through a
-    /// non-collection attribute. Only used for `base_item` derefs.
-    fn ptr_of(&self, node: &Value) -> Option<String> {
-        fn walk(cur: &Value, ptr: &str, target: &Value, out: &mut Option<String>) -> bool {
-            if std::ptr::eq(cur, target) {
-                out.get_or_insert(ptr.to_string());
-                return true;
-            }
-            if let Value::Object(map) = cur {
-                for (k, v) in map {
-                    match v {
-                        Value::Array(items) => {
-                            for (i, item) in items.iter().enumerate() {
-                                if walk(item, &format!("{ptr}/{k}/{i}"), target, out) {
-                                    return true;
-                                }
-                            }
-                        }
-                        Value::Object(_) if walk(v, &format!("{ptr}/{k}"), target, out) => {
-                            return true;
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            false
-        }
-        let mut out = None;
-        walk(self.root, "", node, &mut out);
-        out
     }
 
     /// Ruby `resolve_path_in_scope`: parts through the scope's
@@ -226,14 +210,15 @@ impl<'a> Ctx<'a> {
     /// Ruby `children_by_id` (LAST id wins) over the class-specific
     /// `#children` list. Schema interface expansions fold to their
     /// foreign base-item pointers (find derefs InterfacedItem at once).
+    /// Schema scopes borrow the prepared cache: every reference lookup
+    /// climbs to its schema, and a per-lookup clone of the map made
+    /// resolution O(refs x children).
     #[doc(hidden)]
-    pub fn children_by_id(&self, scope_ptr: &str) -> HashMap<String, String> {
-        if self.schema_index_of_ptr(scope_ptr).is_some() {
-            if let Some(cached) = self.children_cache.get(scope_ptr) {
-                return cached.clone();
-            }
+    pub fn children_by_id(&self, scope_ptr: &str) -> Cow<'_, HashMap<String, String>> {
+        if let Some(cached) = self.children_cache.get(scope_ptr) {
+            return Cow::Borrowed(cached);
         }
-        self.build_children_by_id(scope_ptr)
+        Cow::Owned(self.build_children_by_id(scope_ptr))
     }
 
     /// The schema index for `/schemas/N` and `/files/I/schemas/J`
