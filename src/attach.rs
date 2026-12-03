@@ -1976,6 +1976,21 @@ const DECLARATION_KEYWORDS: &[&str] = &[
 pub struct WireIndex {
     pub entries: Vec<IndexEntry>,
     starts: Vec<usize>,
+    /// Semantic entries by start line (entry indices in `order`).
+    start_buckets: HashMap<usize, Vec<u32>>,
+    /// Semantic entries by end line (entry indices in `order`).
+    end_buckets: HashMap<usize, Vec<u32>>,
+    /// Semantic entries sorted by `(end_line, order)` — the ascending
+    /// end-line list `semantic_ending_before` slices.
+    by_end: Vec<u32>,
+    /// Per source line, the semantic entries spanning it (the nesting
+    /// stack, in `order`) — the line-sweep precomputation behind
+    /// `spanning`, so the per-remark lookups never scan the index.
+    spanning_by_line: Vec<Vec<u32>>,
+    /// Semantic entries sorted by `(line, order)` — the binary-search
+    /// list behind `first_semantic_line_after`.
+    by_start: Vec<u32>,
+    first_schema_offset: Option<u64>,
 }
 
 impl WireIndex {
@@ -2037,7 +2052,89 @@ impl WireIndex {
         for (entry, end) in entries.iter_mut().zip(spans) {
             entry.end_line = end;
         }
-        WireIndex { entries, starts }
+        let first_schema_offset = entries
+            .iter()
+            .find(|e| e.class == "Schema")
+            .and_then(|e| e.offset);
+
+        // The lookup structures: every per-remark query below reads a
+        // bucket or a precomputed line instead of scanning the index
+        // (5,308 remarks × a full scan was the 64.8s at 3MB).
+        let mut start_buckets: HashMap<usize, Vec<u32>> = HashMap::new();
+        let mut end_buckets: HashMap<usize, Vec<u32>> = HashMap::new();
+        let mut by_end: Vec<u32> = Vec::new();
+        for (i, e) in entries.iter().enumerate() {
+            if !is_semantic(&e.class) {
+                continue;
+            }
+            let idx = i as u32;
+            start_buckets.entry(e.line).or_default().push(idx);
+            if let Some(end) = e.end_line {
+                end_buckets.entry(end).or_default().push(idx);
+                by_end.push(idx);
+            }
+        }
+        by_end.sort_by_key(|&i| {
+            (
+                entries[i as usize].end_line.unwrap_or(0),
+                entries[i as usize].order,
+            )
+        });
+
+        // The spanning sweep: entries sorted by start line; walk the
+        // source lines keeping the active set (entries whose span covers
+        // the line), dropping the ones that ended. The per-line lists
+        // hold the nesting stack (bounded by depth), sorted by `order`.
+        let line_count = starts.len();
+        let mut by_start: Vec<u32> = start_buckets
+            .values()
+            .flatten()
+            .copied()
+            .collect();
+        by_start.sort_by_key(|&i| (entries[i as usize].line, entries[i as usize].order));
+        let mut spanning_by_line: Vec<Vec<u32>> = vec![Vec::new(); line_count];
+        let mut active: Vec<u32> = Vec::new();
+        let mut next = 0;
+        for line in 0..line_count {
+            while next < by_start.len() && entries[by_start[next] as usize].line == line {
+                active.push(by_start[next]);
+                next += 1;
+            }
+            active.retain(|&i| {
+                entries[i as usize]
+                    .end_line
+                    .is_some_and(|end| end >= line)
+            });
+            if !active.is_empty() {
+                let mut current = active.clone();
+                current.sort_by_key(|&i| entries[i as usize].order);
+                spanning_by_line[line] = current;
+            }
+        }
+
+        WireIndex {
+            entries,
+            starts,
+            start_buckets,
+            end_buckets,
+            by_end,
+            spanning_by_line,
+            by_start,
+            first_schema_offset,
+        }
+    }
+
+    /// The first semantic entry (by line, then order) whose start line
+    /// sits in `(after, within]` — the "following declaration in scope"
+    /// probe, as a binary search over the sorted starts.
+    pub fn first_semantic_line_after(&self, after: usize, within: usize) -> Option<&IndexEntry> {
+        let split = self
+            .by_start
+            .partition_point(|&i| self.entries[i as usize].line <= after);
+        self.by_start[split..]
+            .iter()
+            .map(|&i| &self.entries[i as usize])
+            .find(|e| e.line <= within)
     }
 
     pub fn line_of(&self, offset: u64) -> usize {
@@ -2049,29 +2146,37 @@ impl WireIndex {
     }
 
     pub fn starting_at(&self, line: usize) -> Vec<&IndexEntry> {
-        self.semantic().filter(|e| e.line == line).collect()
+        self.start_buckets
+            .get(&line)
+            .map(|bucket| bucket.iter().map(|&i| &self.entries[i as usize]).collect())
+            .unwrap_or_default()
     }
 
     pub fn ending_at(&self, line: usize) -> Vec<&IndexEntry> {
-        self.semantic()
-            .filter(|e| e.end_line == Some(line))
-            .collect()
+        self.end_buckets
+            .get(&line)
+            .map(|bucket| bucket.iter().map(|&i| &self.entries[i as usize]).collect())
+            .unwrap_or_default()
     }
 
     pub fn spanning(&self, line: usize) -> Vec<&IndexEntry> {
-        self.semantic()
-            .filter(|e| e.line <= line && e.end_line.is_some_and(|end| end >= line))
-            .collect()
+        self.spanning_by_line
+            .get(line)
+            .map(|bucket| bucket.iter().map(|&i| &self.entries[i as usize]).collect())
+            .unwrap_or_default()
     }
 
     /// Semantic entries with end_line < line, ascending by end_line.
     pub fn semantic_ending_before(&self, line: usize) -> Vec<&IndexEntry> {
-        let mut list: Vec<&IndexEntry> = self
-            .semantic()
-            .filter(|e| e.end_line.is_some_and(|end| end < line))
-            .collect();
-        list.sort_by_key(|e| e.end_line.unwrap_or(0));
-        list
+        let split = self.by_end.partition_point(|&i| {
+            self.entries[i as usize]
+                .end_line
+                .is_some_and(|end| end < line)
+        });
+        self.by_end[..split]
+            .iter()
+            .map(|&i| &self.entries[i as usize])
+            .collect()
     }
 
     pub fn first_semantic(&self) -> Option<&IndexEntry> {
@@ -2108,12 +2213,7 @@ impl WireIndex {
             // A remark BEFORE the first schema belongs to the file
             // container even when containers span it.
             if containing.iter().any(|e| e.class == "ExpFile") {
-                let first_schema_offset = self
-                    .entries
-                    .iter()
-                    .find(|e| e.class == "Schema")
-                    .and_then(|e| e.offset);
-                if let Some(off) = first_schema_offset {
+                if let Some(off) = self.first_schema_offset {
                     if remark_line < self.line_of(off) {
                         return containing.iter().find(|e| e.class == "ExpFile").copied();
                     }
@@ -3216,6 +3316,7 @@ fn region_attr_for(
 fn closing_region_target(
     root: &Value,
     index: &WireIndex,
+    active_map: &[Option<(&'static str, usize)>],
     lines: &[&str],
     line: usize,
     own_line: bool,
@@ -3223,7 +3324,9 @@ fn closing_region_target(
     let Some((owner_class, region, keyword_line)) = closing_keyword_after(lines, line) else {
         return (None, None, None);
     };
-    let map = active_scope_map(lines);
+    // The caller builds the scope map once per attach; rebuilding it
+    // per remark was a full-file pass × 2,739 calls.
+    let map = active_map;
     // The map is 0-indexed by line: entry k holds line k+1.
     let Some(active) = map.get(keyword_line - 1).copied().flatten() else {
         return (None, None, None);
@@ -3907,6 +4010,7 @@ pub fn attach_untagged_remarks(root: &mut Value, source: &str, annotations: bool
     }
     let lines: Vec<&str> = source.lines().collect();
     let index = WireIndex::build(root, source);
+    let ctx = AttachCtx::new(&index, source);
     let active_map = active_scope_map(&lines);
     let code = code_lines(&lines);
     let mut attached: Vec<usize> = Vec::new();
@@ -3983,7 +4087,7 @@ pub fn attach_untagged_remarks(root: &mut Value, source: &str, annotations: bool
 
         // Body comments: inline, closing, or leading/trailing.
         let (target, placement, region) =
-            find_body_comment_target(root, source, &index, &lines, remark.line, remark.position);
+            find_body_comment_target(root, source, &index, &ctx, &active_map, &lines, remark.line, remark.position);
         if let Some(ptr) = target {
             if let Some(node) = root.pointer_mut(&ptr) {
                 add_remark_with_placement(node, &remark.text, remark.format, placement, region);
@@ -4021,6 +4125,8 @@ fn find_body_comment_target(
     root: &Value,
     source: &str,
     index: &WireIndex,
+    ctx: &AttachCtx,
+    active_map: &[Option<(&'static str, usize)>],
     lines: &[&str],
     line: usize,
     position: usize,
@@ -4031,7 +4137,7 @@ fn find_body_comment_target(
     }
     // A remark that trails an operand of a SUBTYPE_CONSTRAINT's supertype
     // expression on its line (`supertype_operand_target`, #757).
-    let operand = supertype_operand_target(index, source, position);
+    let operand = supertype_operand_target(ctx, source, position);
     if operand.0.is_some() {
         return operand;
     }
@@ -4058,7 +4164,7 @@ fn find_body_comment_target(
     if clause.0.is_some() {
         return clause;
     }
-    let closing = closing_region_target(root, index, lines, line, own_line_remark(lines, line));
+    let closing = closing_region_target(root, index, active_map, lines, line, own_line_remark(lines, line));
     if closing.0.is_some() {
         return closing;
     }
@@ -4074,7 +4180,7 @@ fn find_body_comment_target(
     else {
         // No statement region: the remark may still lead an operand of a
         // supertype expression (`supertype_operand_lead`, #757).
-        let lead = supertype_operand_lead(index, source, lines, line, position);
+        let lead = supertype_operand_lead(ctx, lines, line, position);
         if lead.0.is_some() {
             return lead;
         }
@@ -4084,7 +4190,7 @@ fn find_body_comment_target(
     // and hands the remark to the declaration-level lookup instead —
     // after the operand-lead probe.
     let Some(region_entries) = region_entries else {
-        let lead = supertype_operand_lead(index, source, lines, line, position);
+        let lead = supertype_operand_lead(ctx, lines, line, position);
         if lead.0.is_some() {
             return lead;
         }
@@ -4175,10 +4281,7 @@ fn declaration_level_target(
         return miss;
     };
     let end = scope.end_line.unwrap_or(line);
-    let following = index
-        .semantic()
-        .filter(|e| e.line > line && e.line <= end)
-        .min_by_key(|e| e.line);
+    let following = index.first_semantic_line_after(line, end);
     match following {
         // A remark between `SELECT` and the parenthesis, or after the
         // code of another line, does not lead an item of the list.
@@ -4266,8 +4369,26 @@ fn is_parens_then(between: &str, last: u8) -> bool {
 
 /// The operands of the supertype expressions, each with where its name
 /// ends (`supertype_operands`).
-fn supertype_operands<'a>(index: &'a WireIndex, source: &str) -> Vec<(&'a IndexEntry, usize)> {
-    let code = code_without_remarks(source);
+/// Per-attach state the supertype-operand probes read: the remark-
+/// stripped source and the operand list, computed ONCE. Rebuilding
+/// them per remark was two full-source passes × 5,308 remarks — the
+/// 43s the profile put on `supertype_operand_target`/`_lead`.
+pub struct AttachCtx<'a> {
+    code: String,
+    /// Operands sorted by finish offset ascending.
+    operands: Vec<(&'a IndexEntry, usize)>,
+}
+
+impl<'a> AttachCtx<'a> {
+    pub fn new(index: &'a WireIndex, source: &str) -> Self {
+        let code = code_without_remarks(source);
+        let mut operands = supertype_operands(index, &code);
+        operands.sort_by_key(|(_, finish)| *finish);
+        AttachCtx { code, operands }
+    }
+}
+
+fn supertype_operands<'a>(index: &'a WireIndex, code: &str) -> Vec<(&'a IndexEntry, usize)> {
     index
         .entries
         .iter()
@@ -4292,22 +4413,24 @@ fn supertype_operands<'a>(index: &'a WireIndex, source: &str) -> Vec<(&'a IndexE
 /// the operand's own closing parentheses and — for the last operand of
 /// the whole expression — the `;` (`supertype_operand_target`, #757).
 fn supertype_operand_target(
-    index: &WireIndex,
+    ctx: &AttachCtx,
     source: &str,
     position: usize,
 ) -> (Option<String>, Option<&'static str>, Option<&'static str>) {
     let miss = (None, None, None);
-    let code = code_without_remarks(source);
-    let Some((operand, finish)) = supertype_operands(index, source)
-        .into_iter()
+    let code = ctx.code.as_str();
+    let Some((operand, finish)) = ctx
+        .operands
+        .iter()
         .filter(|(_, finish)| *finish <= position)
-        .max_by_key(|(_, finish)| *finish)
+        .next_back()
     else {
         return miss;
     };
+    let (operand, finish) = (*operand, *finish);
     // The remark trails THIS operand only when the operand ends on the
     // remark's line.
-    if finish < line_start_of(&code, position) {
+    if finish < line_start_of(code, position) {
         return miss;
     }
     let between: String = source[finish.min(source.len())..position.min(source.len())]
@@ -4337,19 +4460,20 @@ fn supertype_operand_target(
 /// ONEOF list, and nothing but white space and comments lies between the
 /// remark and the operand's name (`supertype_operand_lead`, #757).
 fn supertype_operand_lead(
-    index: &WireIndex,
-    source: &str,
+    ctx: &AttachCtx,
     lines: &[&str],
     line: usize,
     position: usize,
 ) -> (Option<String>, Option<&'static str>, Option<&'static str>) {
     let miss = (None, None, None);
     let _ = (lines, line);
-    let code = code_without_remarks(source);
-    let Some((following, _)) = supertype_operands(index, source)
-        .into_iter()
+    let code = ctx.code.as_str();
+    let Some((following, _)) = ctx
+        .operands
+        .iter()
         .filter(|(e, _)| e.offset.is_some_and(|o| (o as usize) >= position))
         .min_by_key(|(e, _)| e.offset.unwrap_or(0))
+        .cloned()
     else {
         return miss;
     };
@@ -4377,7 +4501,7 @@ fn supertype_operand_lead(
         return miss;
     };
     let last_byte = code.as_bytes()[last];
-    let listed = last_byte == b',' || (last_byte == b'(' && oneof_before(&code, last));
+    let listed = last_byte == b',' || (last_byte == b'(' && oneof_before(code, last));
     if !listed || following.collection == Some(SUPERTYPE_OTHER) {
         return miss;
     }
