@@ -316,7 +316,8 @@ pub fn check(root: &mut Value, dialect: Option<&str>) -> Vec<CheckerNote> {
 /// of references that resolved to a declaration path.
 pub fn resolve_references(root: &mut Value) -> usize {
     let fills = {
-        let ctx = Ctx::new(root);
+        let mut ctx = Ctx::new(root);
+        ctx.prepare_children_cache();
         ctx.collect_reference_fills()
     };
     let resolved = fills.iter().filter(|(_, p)| p.is_some()).count();
