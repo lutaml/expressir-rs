@@ -145,3 +145,12 @@ jobs:
           RUST_MIN_STACK=67108864 EXPRESSIR_DIR=$PWD/expressir cargo test --release --test lsp_inventory_parity
       - run: |
           RUST_MIN_STACK=67108864 EXPRESSIR_DIR=$PWD/expressir cargo test --release --test lsp_symbols_parity
+      # The reference resolution (#635) and the three formatter flavors
+      # (#637) against the ruby lane over the whole expressir corpus.
+      # Both gates skip silently without EXPRESSIR_DIR — which is how the
+      # adoc flavor drifted on 37 faces unseen (expressir#709 was never
+      # ported) until the gate ran by hand.
+      - run: |
+          RUST_MIN_STACK=67108864 EXPRESSIR_DIR=$PWD/expressir cargo test --release --test resolve_parity
+      - run: |
+          RUST_MIN_STACK=67108864 EXPRESSIR_DIR=$PWD/expressir cargo test --release --test formatter_flavor_parity
