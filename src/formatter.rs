@@ -1563,6 +1563,16 @@ impl<'a> Formatter<'a> {
         }
     }
 
+    /// Whether the reference at `ptr` is the entity of its group
+    /// reference (`SELF\entity.attr`): the parent is a GroupReference
+    /// and the reference sits at its `entity` attribute.
+    fn is_group_reference_entity(&self, ptr: &str) -> bool {
+        self.ctx.parent.get(ptr).is_some_and(|parent| {
+            let group = self.ctx.node(parent);
+            is(group, "References::GroupReference") && *ptr == format!("{parent}/entity")
+        })
+    }
+
     fn format_reference(&mut self, ptr: &str, node: &Value, t: &str) -> String {
         match t {
             "SimpleReference" => {
@@ -1574,6 +1584,13 @@ impl<'a> Formatter<'a> {
                     return id;
                 };
                 if self.flavor == Flavor::Adoc {
+                    // expressir#709: the entity of a `SELF\entity.attr`
+                    // group reference follows a backslash, where AsciiDoc
+                    // reads `\<<` as an escaped cross reference and prints
+                    // the markup as text — the name is written plain.
+                    if self.is_group_reference_entity(ptr) {
+                        return id;
+                    }
                     let parts: Vec<&str> = base_path.split('.').collect();
                     if parts.len() < 2 {
                         return id;

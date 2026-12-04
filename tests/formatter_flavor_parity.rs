@@ -218,6 +218,13 @@ fn run_parity() {
                 };
             compared += 1;
             if actual != expected {
+                // FFP_DUMP=<dir> writes both texts for every mismatch, so
+                // a divergence can be diffed outside the panic message.
+                if let Some(dir) = std::env::var_os("FFP_DUMP") {
+                    let stem = format!("{}/{}_{}", dir.to_string_lossy(), mismatches.len(), face);
+                    let _ = std::fs::write(format!("{stem}_rust.txt"), &actual);
+                    let _ = std::fs::write(format!("{stem}_ruby.txt"), expected);
+                }
                 mismatches.push(format!(
                     "{key}/{face}: rust {} bytes / ruby {} bytes — first diff at {}",
                     actual.len(),
