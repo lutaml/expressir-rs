@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.4 ([#191](https://github.com/lutaml/expressir-rs/pull/191)) by @[object]
+- Parse_loop, the harness for an external CPU sampler ([#197](https://github.com/lutaml/expressir-rs/pull/197)) by @[object]
+- Write the group reference entity plain in the adoc flavor ([#196](https://github.com/lutaml/expressir-rs/pull/196)) by @[object]
+- Cache the schema children maps - resolve 496s -> 3s at 3MB ([#195](https://github.com/lutaml/expressir-rs/pull/195)) by @[object]
+- Index the remark resolution - attach_untagged 47s -> 0.2s at 3MB ([#194](https://github.com/lutaml/expressir-rs/pull/194)) by @[object]
+- Parsanol =1.5.37 — the recovery envelope's spans map by name (parsanol#788) by @[object]
+- Release v2.5.3 ([#190](https://github.com/lutaml/expressir-rs/pull/190)) by @[object]
+
+### Other
+
 - Parse_loop, the harness for an external CPU sampler ([#197](https://github.com/lutaml/expressir-rs/pull/197)) by @[object]
 - Write the group reference entity plain in the adoc flavor ([#196](https://github.com/lutaml/expressir-rs/pull/196)) by @[object]
 - Cache the schema children maps - resolve 496s -> 3s at 3MB ([#195](https://github.com/lutaml/expressir-rs/pull/195)) by @[object]
