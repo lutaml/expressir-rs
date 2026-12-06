@@ -17,6 +17,15 @@ sha2 = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
 regex = "1"
+# The Python ABI (src/ffi/py_express.rs): optional, because
+# `extension-module` links only inside a Python interpreter.
+pyo3 = { version = "0.22", features = ["extension-module", "abi3-py39"], optional = true }
+
+[features]
+# Builds `expressir._native`, a PyO3 module over the same `expr_*`
+# entry points as the C ABI. Off by default: the crate's own tests link
+# the rlib, which `extension-module` cannot be linked into.
+pyo3 = ["dep:pyo3"]
 
 [lib]
 name = "expressir"
