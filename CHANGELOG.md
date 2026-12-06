@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.5 ([#200](https://github.com/lutaml/expressir-rs/pull/200)) by @[object]
+- A PyO3 module over the expr_* entry points (expressir._native) ([#199](https://github.com/lutaml/expressir-rs/pull/199)) by @[object]
+
+### Other
+
 - A PyO3 module over the expr_* entry points (expressir._native) ([#199](https://github.com/lutaml/expressir-rs/pull/199)) by @[object]
 
 ### Other
