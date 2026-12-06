@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- A PyO3 module over the expr_* entry points (expressir._native) ([#199](https://github.com/lutaml/expressir-rs/pull/199)) by @[object]
+
+### Other
+
 - Parse_loop, the harness for an external CPU sampler ([#197](https://github.com/lutaml/expressir-rs/pull/197)) by @[object]
 - Write the group reference entity plain in the adoc flavor ([#196](https://github.com/lutaml/expressir-rs/pull/196)) by @[object]
 - Cache the schema children maps - resolve 496s -> 3s at 3MB ([#195](https://github.com/lutaml/expressir-rs/pull/195)) by @[object]
