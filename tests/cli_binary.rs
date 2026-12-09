@@ -9,14 +9,6 @@ fn run(args: &[&str]) -> (String, String, bool) {
         .args(args)
         .output()
         .expect("binary runs");
-    if !output.status.success() {
-        eprintln!(
-            "diagnostic: expressir {:?} exited {:?}; stderr: {}",
-            args,
-            output.status.code(),
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
     (
         String::from_utf8_lossy(&output.stdout).into_owned(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
