@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.7 by @[object]
+- TODO 12: closed — the normalization gate fails on 1.7.3 (measured) by @[object]
+
+### Other
+
 - TODO 12: closed — the normalization gate fails on 1.7.3 (measured) by @[object]
 
 ### Other
