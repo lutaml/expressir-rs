@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.6 by @[object]
+- Dispatch on a deep-stack thread (Windows 1 MiB main-thread stack overflows on deep schemas since parsanol 1.7.x) by @[object]
+- Revert "diagnostic: surface the CLI child exit code and stderr in the CI log" by @[object]
+- Surface the CLI child exit code and stderr in the CI log by @[object]
+- Bump the engine: parsanol =1.5.37 -> =1.7.3 by @[object]
+
+### Other
+
 - Dispatch on a deep-stack thread (Windows 1 MiB main-thread stack overflows on deep schemas since parsanol 1.7.x) by @[object]
 - Revert "diagnostic: surface the CLI child exit code and stderr in the CI log" by @[object]
 - Surface the CLI child exit code and stderr in the CI log by @[object]
