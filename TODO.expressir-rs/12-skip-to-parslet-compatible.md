@@ -1,4 +1,15 @@
-**Status: DESIGN — needs the parsanol raw-tree API (01.4) or a walk-layer rewrite**
+**Status: CLOSED 2026-12-10 — measured on parsanol 1.7.3, the gate fails**
+
+Re-measured with `examples/normalize_bench` on the 3MB corpus
+(`mim_concatenated.exp`, 3 rounds, release): normalize 0.86-0.93s vs
+raw parse 9.5-10.0s = **8-9% of parse+normalize**. The engine bump
+(rs#203) diluted the share — it was 12-14% on the 1.5.x engine. As a
+share of the cold pipeline (`parse_to_model_hash` 10.5s) it is ~8.5%;
+of the full from_file lane (23.4s) **~3.8%** — below the >=8%
+end-to-end gate this file sets, and the cost is a second walk layer
+(walk.rs + model_json/*, ~485 lines) maintained forever with its own
+parity surface. Not worth it. Re-open only if parsanol stabilizes a
+raw-tree contract (route 1) that would force the port anyway.
 
 ## Why
 
