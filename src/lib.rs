@@ -146,11 +146,11 @@ impl ParsedTree {
                 .map_err(|e| parsanol::portable::ParseError::Internal {
                     message: format!("parse thread could not start: {e}"),
                 })?;
-            return handle.join().unwrap_or_else(|_| {
+            handle.join().unwrap_or_else(|_| {
                 Err(parsanol::portable::ParseError::Internal {
                     message: "the parse thread panicked".to_string(),
                 })
-            });
+            })
         }
         #[cfg(target_arch = "wasm32")]
         {
