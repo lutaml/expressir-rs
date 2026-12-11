@@ -126,7 +126,39 @@ pub struct ParsedTree {
 }
 
 impl ParsedTree {
+    /// Parse `source` on a deep stack.
+    ///
+    /// The packrat walk recurses per grammar depth, and parsanol 1.7.x
+    /// needs more than the 1 MiB Windows main-thread stack on deep
+    /// schemas (parsanol-rs#905). Every embedded consumer reaches the
+    /// engine through this entry — the magnus extension and the PyO3
+    /// module have no subprocess boundary to contain the overflow — so
+    /// the deep stack is granted here, once, for all of them. The
+    /// browser tier has no threads and keeps its own call-depth budget.
     pub fn parse(source: &str) -> Result<Self, parsanol::portable::ParseError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            const STACK: usize = 64 * 1024 * 1024;
+            let owned = source.to_string();
+            let handle = std::thread::Builder::new()
+                .stack_size(STACK)
+                .spawn(move || Self::parse_on_this_thread(&owned))
+                .map_err(|e| parsanol::portable::ParseError::Internal {
+                    message: format!("parse thread could not start: {e}"),
+                })?;
+            return handle.join().unwrap_or_else(|_| {
+                Err(parsanol::portable::ParseError::Internal {
+                    message: "the parse thread panicked".to_string(),
+                })
+            });
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Self::parse_on_this_thread(source)
+        }
+    }
+
+    fn parse_on_this_thread(source: &str) -> Result<Self, parsanol::portable::ParseError> {
         let grammar = grammar();
         let mut arena = Box::new(AstArena::for_input(source.len()));
         arena.set_input(source.to_string());

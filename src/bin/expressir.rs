@@ -175,16 +175,9 @@ COMMANDS:
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    // The packrat walk recurses per grammar depth; Windows gives the
-    // main thread 1 MiB and parsanol 1.7.x overflows it on stress
-    // schemas (0xC00000FD, CI-only until now). Dispatch on a dedicated
-    // deep-stack thread on every platform; the join preserves the
-    // exit contract.
-    let handle = std::thread::Builder::new()
-        .stack_size(64 * 1024 * 1024)
-        .spawn(move || run(&args))
-        .expect("dispatch thread");
-    match handle.join().expect("dispatch panic") {
+    // The deep stack lives in ParsedTree::parse (parsanol-rs#905): the
+    // engine entry grants it for every consumer, this binary included.
+    match run(&args) {
         Ok(text) => println!("{text}"),
         Err(message) => {
             eprintln!("expressir: {message}");
