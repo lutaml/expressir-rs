@@ -245,11 +245,29 @@ fn interface_items(
 // Constants and local variables
 // ---------------------------------------------------------------------
 
-/// schemaBody.constantDecl → Constant list.
+/// schemaBody's constants → Constant list.
+///
+/// ISO 10303-11 §5.1 puts schema-body items in any order (#847), so a
+/// `CONSTANT` block rides the `schemaBodyDeclaration` list wherever it
+/// sits; artifacts baked before #847 carry the leading body-slot
+/// `constantDecl`, which keeps working alongside it.
 pub(crate) fn constants_json(arena: &AstArena, body: &AstNode) -> Vec<Value> {
-    hash_get(arena, body, "constantDecl")
-        .map(|decl| constant_body_json(arena, &decl))
-        .unwrap_or_default()
+    let mut out = Vec::new();
+    if let Some(decl) = hash_get(arena, body, "constantDecl") {
+        out.extend(constant_body_json(arena, &decl));
+    }
+    if let Some(list) = hash_get(arena, body, "schemaBodyDeclaration") {
+        for wrapped in as_list(arena, &list) {
+            let Some(outer) = hash_get(arena, &wrapped, "schemaBodyDeclaration") else {
+                continue;
+            };
+            let declaration = hash_get(arena, &outer, "declaration").unwrap_or_else(|| outer.clone());
+            if let Some(decl) = hash_get(arena, &declaration, "constantDecl") {
+                out.extend(constant_body_json(arena, &decl));
+            }
+        }
+    }
+    out
 }
 
 fn constant_body_json(arena: &AstArena, decl: &AstNode) -> Vec<Value> {
