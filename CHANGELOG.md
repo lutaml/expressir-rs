@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.8 by @[object]
+- The deep-stack dispatch is a tail expression by @[object]
+- Grant the deep stack at the engine entry (parsanol-rs#905) by @[object]
+
+### Other
+
 - The deep-stack dispatch is a tail expression by @[object]
 - Grant the deep stack at the engine entry (parsanol-rs#905) by @[object]
 
