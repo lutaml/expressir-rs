@@ -261,7 +261,8 @@ pub(crate) fn constants_json(arena: &AstArena, body: &AstNode) -> Vec<Value> {
             let Some(outer) = hash_get(arena, &wrapped, "schemaBodyDeclaration") else {
                 continue;
             };
-            let declaration = hash_get(arena, &outer, "declaration").unwrap_or_else(|| outer.clone());
+            let declaration =
+                hash_get(arena, &outer, "declaration").unwrap_or_else(|| outer.clone());
             if let Some(decl) = hash_get(arena, &declaration, "constantDecl") {
                 out.extend(constant_body_json(arena, &decl));
             }
