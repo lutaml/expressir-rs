@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.10 by @[object]
+- Ride parsanol 1.8.5: the engine owns the deep-stack dispatch by @[object]
+
+### Other
+
 - Ride parsanol 1.8.5: the engine owns the deep-stack dispatch by @[object]
 
 ### Other
