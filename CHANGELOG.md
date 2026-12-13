@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Ride parsanol 1.8.5: the engine owns the deep-stack dispatch by @[object]
+
+### Other
+
 - The constants walker by @[object]
 - Schema-body declarations in any order (expressir#847) by @[object]
 
