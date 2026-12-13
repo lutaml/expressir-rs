@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.9 by @[object]
+- The constants walker by @[object]
+- Schema-body declarations in any order (expressir#847) by @[object]
+
+### Other
+
 - The constants walker by @[object]
 - Schema-body declarations in any order (expressir#847) by @[object]
 
