@@ -46,7 +46,7 @@ pub use model_json::model_json;
 use std::sync::OnceLock;
 
 use parsanol::portable::to_parslet_compatible;
-use parsanol::portable::{AstArena, Grammar, PortableParser};
+use parsanol::portable::{AstArena, Grammar, PortableParser, StackDispatch};
 
 /// The EXPRESS grammar source at edition 2 — the same .parg file the
 /// Ruby tier ships (`grammar-parg/express-grammar.parg`, serialized
@@ -126,43 +126,23 @@ pub struct ParsedTree {
 }
 
 impl ParsedTree {
-    /// Parse `source` on a deep stack.
+    /// Parse `source` into the parslet-shaped AST root plus its arena.
     ///
-    /// The packrat walk recurses per grammar depth, and parsanol 1.7.x
-    /// needs more than the 1 MiB Windows main-thread stack on deep
-    /// schemas (parsanol-rs#905). Every embedded consumer reaches the
-    /// engine through this entry — the magnus extension and the PyO3
-    /// module have no subprocess boundary to contain the overflow — so
-    /// the deep stack is granted here, once, for all of them. The
-    /// browser tier has no threads and keeps its own call-depth budget.
+    /// The packrat walk recurses per grammar depth, past the 1 MiB
+    /// Windows main-thread stack and past Rust's 2 MiB default for a
+    /// spawned thread (parsanol-rs#905). The caller's stack is unknown
+    /// here — the magnus extension, the PyO3 module, batch workers and
+    /// test threads all reach the engine through this entry — so every
+    /// derivation is sent to the engine's parser stack: a scoped
+    /// 64 MiB worker the engine owns, joins, and keeps re-entrant
+    /// derivations inline on (`StackDispatch::Worker`). The browser
+    /// tier has no threads and keeps its own call-depth budget.
     pub fn parse(source: &str) -> Result<Self, parsanol::portable::ParseError> {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            const STACK: usize = 64 * 1024 * 1024;
-            let owned = source.to_string();
-            let handle = std::thread::Builder::new()
-                .stack_size(STACK)
-                .spawn(move || Self::parse_on_this_thread(&owned))
-                .map_err(|e| parsanol::portable::ParseError::Internal {
-                    message: format!("parse thread could not start: {e}"),
-                })?;
-            handle.join().unwrap_or_else(|_| {
-                Err(parsanol::portable::ParseError::Internal {
-                    message: "the parse thread panicked".to_string(),
-                })
-            })
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            Self::parse_on_this_thread(source)
-        }
-    }
-
-    fn parse_on_this_thread(source: &str) -> Result<Self, parsanol::portable::ParseError> {
         let grammar = grammar();
         let mut arena = Box::new(AstArena::for_input(source.len()));
         arena.set_input(source.to_string());
         let mut parser = PortableParser::new(grammar, source, &mut arena);
+        parser.set_stack_dispatch(StackDispatch::Worker);
         // The wasm32 host call stack is the constraint behind
         // parsanol's 1024 default, and the string-literal grammar
         // spends frames per character, so real schemas need the
