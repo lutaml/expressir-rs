@@ -138,11 +138,27 @@ impl ParsedTree {
     /// derivations inline on (`StackDispatch::Worker`). The browser
     /// tier has no threads and keeps its own call-depth budget.
     pub fn parse(source: &str) -> Result<Self, parsanol::portable::ParseError> {
+        Self::parse_with_dispatch(source, StackDispatch::Worker)
+    }
+
+    /// Parse `source` on a stack policy the caller chooses.
+    ///
+    /// [`StackDispatch::Worker`] sends every derivation to the engine's
+    /// parser stack (the default through [`Self::parse`]); callers that
+    /// provisioned a stack holding the depth budget — parsanol's own
+    /// sizing puts that at 64 MiB to cover both build profiles — pass
+    /// [`StackDispatch::Caller`] and keep the derivation on their
+    /// thread, skipping the engine's per-parse worker dispatch. The
+    /// batch workers do exactly that (see [`crate::batch`]).
+    pub fn parse_with_dispatch(
+        source: &str,
+        policy: StackDispatch,
+    ) -> Result<Self, parsanol::portable::ParseError> {
         let grammar = grammar();
         let mut arena = Box::new(AstArena::for_input(source.len()));
         arena.set_input(source.to_string());
         let mut parser = PortableParser::new(grammar, source, &mut arena);
-        parser.set_stack_dispatch(StackDispatch::Worker);
+        parser.set_stack_dispatch(policy);
         // The wasm32 host call stack is the constraint behind
         // parsanol's 1024 default, and the string-literal grammar
         // spends frames per character, so real schemas need the

@@ -45,9 +45,14 @@ pub fn parse_batch(jobs: Vec<(String, String)>, workers: usize) -> mpsc::Receive
     // The packrat parse recurses per grammar atom (parse_atom_uncached)
     // and large ISO 10303 schemas exhaust Rust's 2 MiB default thread
     // stack — observed as EXC_BAD_ACCESS on the guard page when batch
-    // workers run inside the Ruby process. Give workers a generous
-    // stack (16 MiB, matching a main-thread budget).
-    const WORKER_STACK_SIZE: usize = 16 * 1024 * 1024;
+    // workers run inside the Ruby process. Give workers the same stack
+    // the engine's parser stack uses (64 MiB): parsanol's own sizing
+    // holds the native rule-recursion budget in both build profiles at
+    // that size, so the batch workers are Caller-eligible — each parse
+    // runs on the worker's own thread (see try_compile), keeping the
+    // touched stack pages warm across jobs instead of paying a fresh
+    // 64 MiB dispatch mapping per parse.
+    const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
     let handles: Vec<_> = (0..worker_count)
         .map(|_| {
@@ -120,7 +125,11 @@ fn try_compile(read_path: &str, wire_path: &str) -> Result<Wire, String> {
     // shift every offset and break the SCHEMA-at-byte-0 expectation.
     let bytes = raw.strip_prefix(BOM).unwrap_or(raw.as_slice());
     let source = std::str::from_utf8(bytes).map_err(|e| format!("utf8 {read_path}: {e}"))?;
-    let tree = ParsedTree::parse(source).map_err(|e| format!("{e:?}"))?;
+    // The batch worker thread provisions its own 64 MiB stack (see
+    // parse_batch), so the derivation runs right here instead of
+    // dispatching to the engine's per-parse worker.
+    let tree = ParsedTree::parse_with_dispatch(source, parsanol::portable::StackDispatch::Caller)
+        .map_err(|e| format!("{e:?}"))?;
     tree.to_model_json(wire_path).map_err(|e| format!("{e:?}"))
 }
 
