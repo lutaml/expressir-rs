@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- The dispatch toolkit: batch Caller eligibility and the parsanol-rs#949 probes by @[object]
+
+### Other
+
 - Ride parsanol 1.8.5: the engine owns the deep-stack dispatch by @[object]
 
 ### Other
