@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.11 by @[object]
+- The dispatch toolkit: batch Caller eligibility and the parsanol-rs#949 probes by @[object]
+
+### Other
+
 - The dispatch toolkit: batch Caller eligibility and the parsanol-rs#949 probes by @[object]
 
 ### Other
