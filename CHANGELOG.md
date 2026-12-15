@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Ride parsanol 1.8.9: the probe frontier, recall spans, the memo diet ([#222](https://github.com/lutaml/expressir-rs/pull/222)) by @[object]
+
+### Other
+
 - Ride parsanol 1.8.8: the candidate-prefix quotient trie and the L3 close-out by @[object]
 
 ### Other
