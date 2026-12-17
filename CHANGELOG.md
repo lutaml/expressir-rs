@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Ride parsanol 1.8.14: the PARG state atoms (stack + counter + arm ids + copy/eq) by @[object]
+
+### Other
+
 - Ride parsanol 1.8.13: return the matched slice as the StateMatch value by @[object]
 
 ### Other
