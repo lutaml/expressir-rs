@@ -322,9 +322,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol-derive"
-version = "1.8.12"
+version = "1.8.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c91062b26a3729198bec4f0f1212ad37ff16599559ee99650dbac866ec6993a"
+checksum = "e70b505cd7fa293356906b15ea999c896237ee8aef4de843976e2ce125068250"
 dependencies = [
  "proc-macro2",
  "quote",

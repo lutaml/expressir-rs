@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.16 by @[object]
+- Ride parsanol 1.8.12: definitive-failure retention and the probe-table diet by @[object]
+
+### Other
+
 - Ride parsanol 1.8.12: definitive-failure retention and the probe-table diet by @[object]
 
 ### Other
