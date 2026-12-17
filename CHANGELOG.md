@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.17 by @[object]
+- Ride parsanol 1.8.13: return the matched slice as the StateMatch value by @[object]
+
+### Other
+
 - Ride parsanol 1.8.13: return the matched slice as the StateMatch value by @[object]
 
 ### Other
