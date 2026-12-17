@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.18 by @[object]
+- Ride parsanol 1.8.14: the PARG state atoms (stack + counter + arm ids + copy/eq) by @[object]
+
+### Other
+
 - Ride parsanol 1.8.14: the PARG state atoms (stack + counter + arm ids + copy/eq) by @[object]
 
 ### Other
