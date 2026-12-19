@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.21 by @[object]
+- Ride parsanol 1.8.17: the state DSL in the engine and the lint-order parity by @[object]
+
+### Other
+
 - Ride parsanol 1.8.17: the state DSL in the engine and the lint-order parity by @[object]
 
 ### Other
