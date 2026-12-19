@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release v2.5.22 by @[object]
+- Ride parsanol 1.8.18: the PARG frontend compile fits a 1 MiB stack (parsanol-rs#1032) by @[object]
+
+### Other
+
 - Ride parsanol 1.8.18: the PARG frontend compile fits a 1 MiB stack (parsanol-rs#1032) by @[object]
 
 ### Other
