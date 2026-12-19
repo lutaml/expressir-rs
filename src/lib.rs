@@ -78,38 +78,64 @@ pub fn grammar_digest() -> String {
 
 pub fn grammar() -> &'static Grammar {
     static GRAMMAR: OnceLock<Grammar> = OnceLock::new();
-    GRAMMAR.get_or_init(|| {
-        use parsanol::parg::frontend;
-        let mut parsed = frontend::parser::parse_grammar(EXPRESS_GRAMMAR_PARG)
-            .expect("embedded EXPRESS grammar is valid");
-        let sources = std::collections::BTreeMap::from([
-            (
-                "express_keywords".to_string(),
-                EXPRESS_KEYWORDS_PARG.to_string(),
-            ),
-            (
-                "express_operators".to_string(),
-                EXPRESS_OPERATORS_PARG.to_string(),
-            ),
-            (
-                "express_remarks".to_string(),
-                EXPRESS_REMARKS_PARG.to_string(),
-            ),
-            (
-                "express_literals".to_string(),
-                EXPRESS_LITERALS_PARG.to_string(),
-            ),
-        ]);
-        frontend::imports::merge_sources(&mut parsed.document, &sources, &mut parsed.atomic_rules)
-            .expect("embedded EXPRESS components merge");
-        let tables = frontend::compile::Tables::default();
-        let mut compiler =
-            frontend::compile::compiler_for(&parsed.document, &tables, &parsed.atomic_rules)
-                .expect("embedded EXPRESS compiler builds");
-        compiler
-            .compile_entry_grammar(ENTRY_RULE)
-            .expect("embedded EXPRESS grammar compiles")
-    })
+    GRAMMAR.get_or_init(build_grammar)
+}
+
+/// The embedded grammar's PARG compile recurses over the rule trees; on
+/// parsanol 1.8.17 it outgrew the 1 MiB Windows main-thread stack (the
+/// CLI and test binaries overflowed inside `grammar()`). Run the build
+/// on a scoped thread holding the same 64 MiB budget as the parse
+/// worker (native targets; wasm has no threads and compiles inline).
+fn build_grammar() -> Grammar {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::thread::scope(|scope| {
+            std::thread::Builder::new()
+                .name("expressir-grammar".into())
+                .stack_size(64 * 1024 * 1024)
+                .spawn_scoped(scope, compile_grammar)
+                .expect("expressir grammar compiler thread")
+                .join()
+                .unwrap_or_else(|_| panic!("expressir grammar compile panicked"))
+        })
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        compile_grammar()
+    }
+}
+
+fn compile_grammar() -> Grammar {
+    use parsanol::parg::frontend;
+    let mut parsed = frontend::parser::parse_grammar(EXPRESS_GRAMMAR_PARG)
+        .expect("embedded EXPRESS grammar is valid");
+    let sources = std::collections::BTreeMap::from([
+        (
+            "express_keywords".to_string(),
+            EXPRESS_KEYWORDS_PARG.to_string(),
+        ),
+        (
+            "express_operators".to_string(),
+            EXPRESS_OPERATORS_PARG.to_string(),
+        ),
+        (
+            "express_remarks".to_string(),
+            EXPRESS_REMARKS_PARG.to_string(),
+        ),
+        (
+            "express_literals".to_string(),
+            EXPRESS_LITERALS_PARG.to_string(),
+        ),
+    ]);
+    frontend::imports::merge_sources(&mut parsed.document, &sources, &mut parsed.atomic_rules)
+        .expect("embedded EXPRESS components merge");
+    let tables = frontend::compile::Tables::default();
+    let mut compiler =
+        frontend::compile::compiler_for(&parsed.document, &tables, &parsed.atomic_rules)
+            .expect("embedded EXPRESS compiler builds");
+    compiler
+        .compile_entry_grammar(ENTRY_RULE)
+        .expect("embedded EXPRESS grammar compiles")
 }
 
 /// Parse `source` and return the parslet-shaped AST root plus the
