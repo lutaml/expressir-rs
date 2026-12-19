@@ -211,7 +211,7 @@ impl<'a> Ctx<'a> {
             self.check_type_ref(
                 schema,
                 &format!("{fptr}/return_type"),
-                "check_function_return_type",
+                "check_fun_return_type",
                 id_of(function).unwrap_or_default(),
                 &fptr,
             );
@@ -1135,34 +1135,103 @@ impl<'a> Ctx<'a> {
 
     // ---- string references + unresolved refs ----
 
+    // eeng check-string-reference / check-string-no-entity /
+    // check-string-no-attribute: string literals in the reference
+    // shape 'SCHEMA.ITEM[.ATTRIBUTE]' must name a schema known in
+    // the repository and an item (and attribute) declared in it; any
+    // other literal must use only the reference character set
+    // (A-Z, 0-9, '_' and '.').
     fn check_string_references(&mut self, schema: usize) {
         let root = self.schema_ptr(schema).to_string();
         let mut literals = Vec::new();
         collect_strings(self.root, &root, &mut literals);
         for (literal_ptr, value) in literals {
-            let Some((schema_id, item_id)) = split_schema_item(&value) else {
+            if !value
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_' || c == '.')
+            {
+                self.note(
+                    "check_string_reference",
+                    "warning",
+                    schema,
+                    format!("string '{value}' does not match the reference format"),
+                );
+            }
+
+            let parts: Vec<&str> = value.split('.').collect();
+            if parts.len() < 2 {
                 continue;
-            };
-            let folded_schema = safe_downcase(&schema_id);
-            let _folded_item = safe_downcase(&item_id);
+            }
+            let folded_schema = safe_downcase(parts[0]);
             let Some(&target) = self.by_name.get(folded_schema.as_str()).and_then(|g| {
                 g.iter()
                     .find(|&&i| safe_downcase(&self.schemas[i].1) == folded_schema)
             }) else {
                 continue;
             };
-            let folded_item = safe_downcase(&item_id);
-            if self.schema_declares(target, &folded_item) {
-                continue;
+
+            if parts.len() == 2 {
+                let folded_item = safe_downcase(parts[1]);
+                if self.schema_declares(target, &folded_item) {
+                    continue;
+                }
+                let target_id = self.schemas[target].1.clone();
+                self.note(
+                    "check_string_no_entity",
+                    "warning",
+                    schema,
+                    format!(
+                        "string '{value}' references '{folded_item}' which is not declared in schema '{target_id}'"
+                    ),
+                );
+            } else {
+                self.check_string_attribute_reference(schema, &value, target, &parts);
             }
-            let target_id = self.schemas[target].1.clone();
             let _ = literal_ptr;
+        }
+    }
+
+    // eeng check-string-no-attribute: 'SCHEMA.ENTITY.ATTRIBUTE' where
+    // the SCHEMA and ENTITY resolve but the ENTITY has no such
+    // attribute (own, derived, inverse or inherited).
+    fn check_string_attribute_reference(
+        &mut self,
+        schema: usize,
+        value: &str,
+        target: usize,
+        parts: &[&str],
+    ) {
+        let entity_id = parts[1];
+        let Some(entity_ptr) = self.find_entity(target, entity_id) else {
+            let folded_entity = safe_downcase(entity_id);
+            if !self.schema_declares(target, &folded_entity) {
+                let target_id = self.schemas[target].1.clone();
+                self.note(
+                    "check_string_no_entity",
+                    "warning",
+                    schema,
+                    format!(
+                        "string '{value}' references '{folded_entity}' which is not declared in schema '{target_id}'"
+                    ),
+                );
+            }
+            return;
+        };
+
+        let attr_id = parts[2..].join(".");
+        if self
+            .attribute_on_closure(target, &entity_ptr, &attr_id)
+            .is_none()
+        {
+            let entity_display = id_of(self.node(&entity_ptr))
+                .unwrap_or(entity_id)
+                .to_string();
             self.note(
-                "check_string_no_entity",
+                "check_string_no_attribute",
                 "warning",
                 schema,
                 format!(
-                    "string '{value}' references '{folded_item}' which is not declared in schema '{target_id}'"
+                    "string '{value}' references attribute '{attr_id}' which is not declared on entity '{entity_display}'"
                 ),
             );
         }
@@ -2012,20 +2081,6 @@ fn integer_bound(bound: Option<&Value>) -> Option<i64> {
         Some(Value::String(s)) => s.parse().ok(),
         _ => None,
     }
-}
-
-fn split_schema_item(value: &str) -> Option<(String, String)> {
-    let mut parts = value.split('.');
-    let schema = parts.next()?;
-    let item = parts.next()?;
-    if parts.next().is_some() {
-        return None;
-    }
-    let word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_');
-    if !word(schema) || !word(item) {
-        return None;
-    }
-    Some((schema.to_string(), item.to_string()))
 }
 
 fn binary_domain_violation(operator: &str, left: &str, right: &str) -> Option<String> {
