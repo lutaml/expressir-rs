@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Complete the eeng check-p11 catalog — the string family and the fun-return id by @[object]
+- Ride parsanol 1.8.16: the eval-loop fixed-cost win and the hash-shadow deep-label dedup by @[object]
+
+### Other
+
 - Ride parsanol 1.8.15: the incremental snapshot-tier stack fix and PARG schema_version by @[object]
 
 ### Other
