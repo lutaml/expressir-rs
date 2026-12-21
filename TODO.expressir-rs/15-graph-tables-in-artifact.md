@@ -1,4 +1,4 @@
-**Status: BACKLOG — expressir-rs + expressir; unblocks Tier-2 drops and Part 21 validation**
+**Status: SHIPPED — see README row 15 and the remaining native-query notes below.**
 
 ## Why
 

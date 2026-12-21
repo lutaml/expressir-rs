@@ -8,7 +8,7 @@ default flip, performance validation, Metanorma smol e2e — see
 phases 1-2 (batch compiler, EXSCS1 artifact, warm start, graph
 tables, remarks + refs overlays).
 
-## 11-19: the performance campaign (status as of 2026-09-21)
+## 11-19: the performance campaign (status as of 2026-12-21)
 
 Shipped: batch compile (288s serial → ~11s SRL cold), compiled set +
 warm start, remarks overlay (`074b774`), reference re-application
@@ -22,7 +22,7 @@ object building; serialization measured at 0.064s), overlays 1.4s.
 
 | # | task | status |
 |---|---|---|
-| 11 | parsanol engine enhancements (#100) | #106 (EOF scan fix) merged — `aarch64` fuse regression lifted; root cause confirmed in #107, fix in `parsanol-v0.8.2`. Named-separator list-pattern fix (multi-parameter / multi-attribute) on top of #83 splice. VM on SRL corpus: **1.05x, parity 135/135** — per-file backend selection not justified. Normalize interned-key perf: parsanol-rs#111 (−28% normalize) |
+| 11 | parsanol engine enhancements (#100) | **RESOLVED upstream — parsanol-rs#90/#100 closed.** #106 (EOF scan fix) merged — `aarch64` fuse regression lifted; root cause confirmed in #107, fix in `parsanol-v0.8.2`. Named-separator list-pattern fix (multi-parameter / multi-attribute) on top of #83 splice. VM on SRL corpus: **1.05x, parity 135/135** — per-file backend selection not justified. Normalize interned-key perf: parsanol-rs#111 (−28% normalize) |
 | 12 | skip to_parslet_compatible | **CLOSED — gated out.** Prototype built (walk_raw.rs + `raw-tree` feature, branch `spike/raw-tree-walker`): schema/id extraction, list patterns, and most of the corpus reached byte parity, but each remaining callsite needs per-site modeling of normalize's merge semantics. The gate closed first: after #111, normalize is 2.03s of a 26s Rust cold pipeline on SRL = **7.7%, below the ≥8% gate** (~6% of end-to-end cold). Revisit only if the parse side shrinks or the grammar's normalize share grows |
 | 13 | serde→magnus fold | **CLOSED with evidence** — emit Value tree 0.43s + serde to_string 0.06s of ~30s ext cold (135 files): clears neither the −0.4s CPU gate nor justifies a second walker; instantiate floor untouched by the fold. Revisit only if transient RSS binds at SMRL scale |
 | 14 | rkyv artifact v2 | CLOSED with evidence — serialization measured 0.064s; JSON tables serve graph queries at ms cost |

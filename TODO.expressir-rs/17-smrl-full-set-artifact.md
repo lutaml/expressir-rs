@@ -1,4 +1,4 @@
-**Status: READY TO RUN — validation task, no new code expected**
+**Status: SHIPPED — 1307 schemas / 43MB: 0 failures, cold 288s, warm 105s byte-identical; graph edges 37.7k subtype / 5.5k interface (see README row 17).**
 
 ## What
 

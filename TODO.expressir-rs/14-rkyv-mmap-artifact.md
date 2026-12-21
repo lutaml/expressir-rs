@@ -1,4 +1,4 @@
-**Status: BACKLOG — v2 of the EXSCS1 artifact**
+**Status: CLOSED with evidence — serialization measured 0.064s; JSON tables serve graph queries at ms cost (see README row 14).**
 
 ## Why
 
