@@ -1,4 +1,4 @@
-**Status: BACKLOG — expressir; Metanorma Tier 1 render path**
+**Status: DE-SCOPED with evidence — per-document manifests already load few schemas (see README row 16).**
 
 ## Why
 

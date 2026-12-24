@@ -1,4 +1,4 @@
-**Status: DESIGN — expressir-rs + ext; medium effort (~1-2 sessions)**
+**Status: CLOSED with evidence — emit Value tree 0.43s + serde to_string 0.06s of ~30s ext cold (135 files): clears neither the −0.4s CPU gate nor justifies a second walker; the instantiate floor is untouched by the fold. Revisit only if transient RSS binds at SMRL scale (see README row 13).**
 
 ## Why
 

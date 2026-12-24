@@ -1,4 +1,4 @@
-**Status: FILED UPSTREAM — parsanol-rs#100 (+#90); blocked on upstream**
+**Status: RESOLVED upstream — parsanol-rs#90 and #100 closed; follow-ups #106/#107/#111 landed (see README row 11).**
 
 ## Why
 

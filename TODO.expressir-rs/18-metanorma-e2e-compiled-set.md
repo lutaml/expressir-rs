@@ -1,4 +1,4 @@
-**Status: PARTIALLY BLOCKED UPSTREAM (pubid-iso#285 for the v3 ladder)**
+**Status: UNBLOCKED — v3 ladder renders end-to-end through the unified `pubid` (metanorma-iso#1644 closed); the metanorma-core flavor-table release remains the CI dependency (see README row 18).**
 
 ## What
 
