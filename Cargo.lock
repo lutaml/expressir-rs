@@ -148,7 +148,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "expressir"
-version = "2.5.22"
+version = "2.5.23"
 dependencies = [
  "bincode",
  "parsanol",
@@ -266,9 +266,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "memchr"
@@ -322,9 +322,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol-derive"
-version = "1.8.18"
+version = "1.8.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a0cb0a9ec5ed78efe2c478b8ee241ffbe0841caa11dd3b32f78e8d635ddd64b"
+checksum = "9c48c94c32e68f81811fa767261ca6f5406d33815943a21f5b6cb5f055dc891a"
 dependencies = [
  "proc-macro2",
  "quote",

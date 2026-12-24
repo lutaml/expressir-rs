@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Sync stale TODO.expressir-rs status headers with README and upstream state ([#256](https://github.com/lutaml/expressir-rs/pull/256)) by @[object]
+
+### Other
+
 - Ride parsanol 1.8.18: the PARG frontend compile fits a 1 MiB stack (parsanol-rs#1032) by @[object]
 
 ### Other
