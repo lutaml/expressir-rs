@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Other
+
+- Migrate parity workflow to Ruby 4.1 ([#332](https://github.com/expressir/expressir-rs/pull/332)) by @[object]
+
 ### Fixed
 
 - Mirror EXPRESS-G DIM port sizing and layout spacing ([#329](https://github.com/expressir/expressir-rs/pull/329)) by @[object]
