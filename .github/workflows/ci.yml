@@ -121,7 +121,7 @@ jobs:
       - run: RUST_MIN_STACK=67108864 EXPRESSIR_DIR=$PWD/expressir cargo test --release --test remark_scanner_parity
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       # The parity bundle resolves expressir's gemspec floors directly.
       # The former 0.8.161 overlay is gone: expressir's floor moved to
       # ~> 0.8.175 (the floors PR), and the drift the overlay once
